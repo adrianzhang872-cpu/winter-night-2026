@@ -85,7 +85,8 @@ html, body {
     linear-gradient(180deg, var(--spruce-night) 0%, var(--spruce-deep) 58%, var(--pine-shadow) 100%);
   color: var(--ivory);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
   overscroll-behavior-y: none;
   transition: background-color 0.6s ease;
 }
@@ -102,6 +103,11 @@ button, input {
   display: block;
   z-index: 1;
   touch-action: none;
+}
+
+#stage-canvas.pass-through {
+  pointer-events: none;
+  touch-action: auto;
 }
 
 .ambient-vignette {
@@ -929,7 +935,7 @@ button, input {
   position: relative;
   z-index: 20;
   min-height: 100dvh;
-  padding: max(66px, calc(env(safe-area-inset-top) + 54px)) 16px calc(max(24px, env(safe-area-inset-bottom)) + 88px);
+  padding: max(66px, calc(env(safe-area-inset-top) + 54px)) 32px calc(max(24px, env(safe-area-inset-bottom)) + 116px) 16px;
   max-width: 520px;
   margin: 0 auto;
 }
@@ -1537,7 +1543,7 @@ button, input {
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   transition: opacity 0.45s ease;
 }
@@ -1545,6 +1551,54 @@ button, input {
 .coupon-card.revealed .foil-canvas {
   opacity: 0;
   pointer-events: none;
+  display: none;
+}
+
+/* ---------------- RIGHT-SIDE DRAGGABLE SCROLL RAIL ---------------- */
+.scroll-rail {
+  position: fixed;
+  right: 4px;
+  top: 18dvh;
+  bottom: 20dvh;
+  width: 26px;
+  z-index: 39;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.scroll-rail.visible {
+  display: flex;
+}
+
+.scroll-rail-track {
+  position: relative;
+  width: 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(232, 190, 107, 0.22);
+}
+
+.scroll-rail-thumb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 48px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--brass-bright), var(--brass));
+  box-shadow: 0 0 12px rgba(232, 190, 107, 0.55);
+  transition: width 0.15s ease, box-shadow 0.15s ease;
+}
+
+.scroll-rail.dragging .scroll-rail-thumb {
+  width: 13px;
+  box-shadow: 0 0 18px rgba(255, 234, 173, 0.85);
 }
 
 .finale-banner {
@@ -2007,6 +2061,13 @@ dialog.clean-dialog[open] { display: block; }
       <button id="finale-show-btn" class="warm-action-btn" type="button">为丹丹放一场专属烟花盛典</button>
     </div>
   </section>
+
+  <!-- Right-side Draggable Scroll Rail (for effortless mobile scrolling past scratch cards) -->
+  <div id="scroll-rail" class="scroll-rail" aria-label="右侧页面滑动条" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="scroll-rail-track">
+      <div id="scroll-rail-thumb" class="scroll-rail-thumb"></div>
+    </div>
+  </div>
 
   <!-- Bottom Floating 4-Tab Dock -->
   <nav id="bottom-dock" class="bottom-dock" aria-label="圣诞包裹功能切换">
@@ -3839,12 +3900,15 @@ window.WinterStage3D = (() => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
     WinterStage3D.setDim(tab === "tree" ? 1.0 : 0.32);
+    canvas.classList.toggle("pass-through", tab !== "tree");
     topRightTools.classList.toggle("visible", tab === "tree");
     window.scrollTo({ top: 0, behavior: "auto" });
 
     if (tab === "gifts") {
       requestAnimationFrame(() => initFoilCanvases());
     }
+    requestAnimationFrame(() => syncScrollRail());
+    setTimeout(() => syncScrollRail(), 80);
   }
 
   dockTabs.forEach((btn) => {
@@ -4167,6 +4231,8 @@ window.WinterStage3D = (() => {
     lineEls.forEach((p, i) => {
       setTimeout(() => p.classList.add("shown"), i * 240);
     });
+    requestAnimationFrame(() => syncScrollRail());
+    setTimeout(() => syncScrollRail(), 120);
   });
 
   const couponStack = document.getElementById("coupon-stack");
@@ -4252,7 +4318,7 @@ window.WinterStage3D = (() => {
       const scratchAt = (x, y) => {
         g.globalCompositeOperation = "destination-out";
         g.beginPath();
-        g.arc(x, y, 22, 0, Math.PI * 2);
+        g.arc(x, y, 24, 0, Math.PI * 2);
         g.fill();
       };
 
@@ -4265,7 +4331,7 @@ window.WinterStage3D = (() => {
           samples++;
           if (data[i] < 128) cleared++;
         }
-        if (cleared / Math.max(1, samples) > 0.48) {
+        if (cleared / Math.max(1, samples) > 0.42) {
           st.revealed = true;
           st.card.classList.add("revealed");
           SoundBox.sfxReveal();
@@ -4278,7 +4344,6 @@ window.WinterStage3D = (() => {
       st.canvas.addEventListener("pointerdown", (e) => {
         if (st.revealed) return;
         drawing = true;
-        st.canvas.setPointerCapture(e.pointerId);
         const p = localPos(e);
         scratchAt(p.x, p.y);
       });
@@ -4288,7 +4353,7 @@ window.WinterStage3D = (() => {
         const p = localPos(e);
         scratchAt(p.x, p.y);
         moveCount++;
-        if (moveCount % 9 === 0) checkReveal();
+        if (moveCount % 8 === 0) checkReveal();
       });
 
       st.canvas.addEventListener("pointerup", () => {
@@ -4302,6 +4367,68 @@ window.WinterStage3D = (() => {
       });
     });
   }
+
+  /* -----------------------------------------------------------------------
+   *  9. Right-Side Draggable Golden Scroll Rail
+   * --------------------------------------------------------------------- */
+  const scrollRail = document.getElementById("scroll-rail");
+  const scrollRailTrack = scrollRail ? scrollRail.querySelector(".scroll-rail-track") : null;
+  const scrollRailThumb = document.getElementById("scroll-rail-thumb");
+  let railDragging = false;
+
+  function getMaxScroll() {
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  }
+
+  function syncScrollRail() {
+    if (!scrollRail || !scrollRailTrack || !scrollRailThumb) return;
+    const maxScroll = getMaxScroll();
+    const show = currentTab !== "tree" && maxScroll > 20 && bottomDock.classList.contains("visible");
+    scrollRail.classList.toggle("visible", show);
+    if (!show) return;
+    const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    const trackH = scrollRailTrack.clientHeight;
+    const thumbH = scrollRailThumb.offsetHeight || 48;
+    const maxTop = Math.max(0, trackH - thumbH);
+    scrollRailThumb.style.top = `${ratio * maxTop}px`;
+    scrollRail.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+  }
+
+  function scrollFromRailPointer(clientY) {
+    if (!scrollRailTrack || !scrollRailThumb) return;
+    const maxScroll = getMaxScroll();
+    if (maxScroll <= 0) return;
+    const rect = scrollRailTrack.getBoundingClientRect();
+    const thumbH = scrollRailThumb.offsetHeight || 48;
+    const usable = Math.max(1, rect.height - thumbH);
+    const ratio = Math.max(0, Math.min(1, (clientY - rect.top - thumbH / 2) / usable));
+    window.scrollTo(0, ratio * maxScroll);
+    syncScrollRail();
+  }
+
+  if (scrollRail) {
+    scrollRail.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      railDragging = true;
+      scrollRail.classList.add("dragging");
+      scrollRail.setPointerCapture(e.pointerId);
+      scrollFromRailPointer(e.clientY);
+    });
+    scrollRail.addEventListener("pointermove", (e) => {
+      if (!railDragging) return;
+      e.preventDefault();
+      scrollFromRailPointer(e.clientY);
+    });
+    const endRailDrag = () => {
+      railDragging = false;
+      scrollRail.classList.remove("dragging");
+    };
+    scrollRail.addEventListener("pointerup", endRailDrag);
+    scrollRail.addEventListener("pointercancel", endRailDrag);
+  }
+
+  window.addEventListener("scroll", syncScrollRail, { passive: true });
+  window.addEventListener("resize", syncScrollRail, { passive: true });
 
   // Grand Finale Firework Show trigger
   document.getElementById("finale-show-btn").addEventListener("click", () => {
