@@ -504,9 +504,9 @@ button, input {
   position: absolute;
   left: 0;
   top: 0;
-  width: 48px;
-  height: 58px;
-  padding: 4px 4px 12px;
+  width: 42px;
+  height: 50px;
+  padding: 3px 3px 10px;
   background: var(--ivory);
   border-radius: 4px;
   border: none;
@@ -897,6 +897,37 @@ button, input {
   line-height: 1.55;
   color: var(--ivory-soft);
   margin: 0;
+}
+
+/* Future Promise Editorial Card below Photo Wall */
+.future-promise-card {
+  margin-top: 26px;
+  padding: 22px 20px;
+  border-radius: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--brass-dim);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.36);
+  text-align: center;
+}
+
+.future-promise-card h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--brass-bright);
+  letter-spacing: 0.05em;
+}
+
+.future-promise-card p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.95;
+  color: var(--ivory-soft);
+  white-space: pre-line;
 }
 
 /* ---------------- VIEW 3: FORTUNE CRYSTAL BALL + WISH LANTERNS + QUIZ ---------------- */
@@ -1595,7 +1626,7 @@ dialog.clean-dialog[open] { display: block; }
   </section>
 
   <!-- TAB 1: 3D Volumetric Tree + 3 Morph Formations + 4 Themes + Under-Tree Boxes -->
-  <main id="view-tree" class="view-panel active" aria-label="星光圣诞树">
+  <main id="view-tree" class="view-panel" aria-label="星光圣诞树">
     <div class="tree-caption-top">
       <div id="tree-countdown" class="tree-countdown-line">圣诞倒计时</div>
       <h2 id="tree-mode-heading">给丹丹的圣诞树</h2>
@@ -1629,6 +1660,7 @@ dialog.clean-dialog[open] { display: block; }
     </div>
     <input id="local-photo-input" type="file" accept="image/*" multiple hidden />
     <div id="photo-wall-grid" class="photo-wall-grid"></div>
+    <article id="future-promise-card" class="future-promise-card" aria-label="写给以后"></article>
   </section>
 
   <!-- TAB 3: Winter Crystal Ball Fortune Slip + Sky Wish Lanterns + Playful Quiz -->
@@ -1766,6 +1798,8 @@ dialog.clean-dialog[open] { display: block; }
   </dialog>
 
   <script src="assets-photos.js"></script>
+  <script src="assets-photos2.js"></script>
+  <script src="assets-photos3.js"></script>
   <script src="assets-bgm1.js"></script>
   <script src="assets-bgm2.js"></script>
   <script src="config.js"></script>
@@ -2308,18 +2342,23 @@ window.WinterStage3D = (() => {
     pinGalaxyAnchors = [];
     const n = Math.max(1, count);
     for (let i = 0; i < count; i++) {
-      const t = n === 1 ? 0.50 : 0.24 + (i / (n - 1)) * 0.58;
-      const y = 1.02 - t * 2.0;
-      const r = (0.13 + t * 0.86) * 0.97;
-      const angle = i * ((Math.PI * 2) / Math.min(n, 3) + 0.45) + 0.35;
+      // Golden-angle spiral across t=0.20..0.82 so even 10+ photos stay evenly spaced
+      const t = n === 1 ? 0.50 : 0.20 + (i / (n - 1)) * 0.62;
+      const y = 1.02 - t * 2.02;
+      const r = (0.14 + t * 0.85) * 0.99;
+      const angle = i * 2.399963 + 0.35;
       pinTreeAnchors.push({ x: Math.cos(angle) * r, y, z: Math.sin(angle) * r });
 
-      // Wide orbital ring in Galaxy mode so all Polaroids float like planets!
-      const ga = (i / n) * Math.PI * 2 + 0.4;
-      const gr = 0.86 + (i % 2) * 0.18;
+      // Two-tier orbital sphere in Galaxy mode so 10 Polaroids float without clumping
+      const ringIdx = i % 2;
+      const ringPos = Math.floor(i / 2);
+      const ringTotal = Math.max(1, Math.ceil(n / 2));
+      const ga = (ringPos / ringTotal) * Math.PI * 2 + ringIdx * 0.62;
+      const gr = ringIdx === 0 ? 0.98 : 0.78;
+      const gy = ringIdx === 0 ? Math.sin(ga * 2) * 0.16 + 0.24 : Math.cos(ga * 2) * 0.16 - 0.26;
       pinGalaxyAnchors.push({
         x: Math.cos(ga) * gr,
-        y: ((i % 3) - 1) * 0.28,
+        y: gy,
         z: Math.sin(ga) * gr
       });
     }
@@ -3343,6 +3382,7 @@ window.WinterStage3D = (() => {
       parcelSub.textContent = `圣诞快乐，${CFG.recipient}`;
       SoundBox.sfxGrandOpen();
       parcelScreen.classList.add("hidden");
+      switchTab("tree");
       WinterStage3D.unwrap();
       WinterStage3D.celebrateShow();
       bottomDock.classList.add("visible");
@@ -3453,6 +3493,15 @@ window.WinterStage3D = (() => {
     rebuildTreePins();
     renderPhotoWall();
   });
+
+  // Render "未完待续 · 留给以后" heartfelt promise card under the Photo Wall
+  const futurePromiseCard = document.getElementById("future-promise-card");
+  if (futurePromiseCard && CFG.futurePromise) {
+    futurePromiseCard.innerHTML = `
+      <h3>${CFG.futurePromise.title}</h3>
+      <p>${CFG.futurePromise.body}</p>
+    `;
+  }
 
   function renderPhotoWall() {
     wallGrid.innerHTML = "";
