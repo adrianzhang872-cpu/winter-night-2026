@@ -3697,8 +3697,10 @@ window.WinterStage3D = (() => {
     WinterStage3D.releaseLantern(text);
     SoundBox.sfxLantern();
     if (navigator.vibrate) navigator.vibrate(22);
-    wishFeedback.textContent = `星灯已升空：「${text}」——切回圣诞树夜空就能看见它`;
+    wishFeedback.textContent = `星灯已升空：「${text}」`;
     wishInput.value = "";
+    if (WinterStage3D.getFormation() === "text") WinterStage3D.setFormation("tree");
+    switchTab("tree");
   });
 
   // Playful Quizzes
