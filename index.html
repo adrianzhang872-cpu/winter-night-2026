@@ -240,10 +240,67 @@ button, input {
   transition: opacity 0.42s ease, transform 0.42s ease;
 }
 
+.midnight-lock.locked {
+  display: none;
+}
+
 .midnight-lock.unlocking {
   opacity: 0;
   transform: scale(1.06);
   pointer-events: none;
+}
+
+.bday-form {
+  width: 100%;
+  max-width: 296px;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bday-input {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 190, 107, 0.42);
+  background: rgba(24, 18, 11, 0.78);
+  color: var(--ivory);
+  font-size: 16px;
+  text-align: center;
+  letter-spacing: 0.06em;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bday-input::placeholder {
+  color: var(--ivory-muted);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.bday-input:focus {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 18px rgba(232, 190, 107, 0.28);
+}
+
+.bday-input.shake-err {
+  animation: shakeParcel 0.4s ease both;
+  border-color: rgba(255, 154, 168, 0.85);
+}
+
+.bday-submit-btn {
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+.bday-error {
+  margin: 12px 0 0;
+  min-height: 20px;
+  font-size: 12.5px;
+  color: #ff9aa8;
 }
 
 .lock-emblem {
@@ -1788,6 +1845,32 @@ dialog.clean-dialog[open] { display: block; }
     </div>
     <p id="lock-sub" class="lock-sub">零点整自动解封，先别急着关掉页面哦</p>
     <p class="lock-tip">可以点左上角先放首音乐等零点</p>
+  </section>
+
+  <!-- Birthday Verification Gate (spoiler-free, unlocks on August 13) -->
+  <section id="birthday-lock" class="midnight-lock locked" aria-label="生日验证">
+    <div class="lock-emblem" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+      </svg>
+    </div>
+    <h1 class="lock-heading">输入你的生日解锁</h1>
+    <p class="lock-sub">这是一份专属冬日小包裹，验证生日后才能拆开哦</p>
+    <form id="birthday-form" class="bday-form">
+      <input
+        id="birthday-input"
+        class="bday-input"
+        type="text"
+        autocomplete="off"
+        inputmode="text"
+        maxlength="20"
+        placeholder="请输入生日（如 0101 或 1月1日）"
+        aria-label="输入你的生日"
+      />
+      <button type="submit" class="warm-action-btn bday-submit-btn">解锁包裹</button>
+    </form>
+    <p id="birthday-error" class="bday-error" aria-live="polite"></p>
   </section>
 
   <!-- Opening Ceremony: Velvet Ribbon Parcel + Live Festive Countdown -->
@@ -3536,6 +3619,10 @@ window.WinterStage3D = (() => {
    *  4. Velvet Parcel Unwrapping & Pre-Midnight Suspense Gate
    * --------------------------------------------------------------------- */
   const midnightLock = document.getElementById("midnight-lock");
+  const birthdayLock = document.getElementById("birthday-lock");
+  const birthdayForm = document.getElementById("birthday-form");
+  const birthdayInput = document.getElementById("birthday-input");
+  const birthdayError = document.getElementById("birthday-error");
   const lockTimer = document.getElementById("lock-timer");
   const lockH = document.getElementById("lock-h");
   const lockM = document.getElementById("lock-m");
@@ -3547,6 +3634,63 @@ window.WinterStage3D = (() => {
   const stepDots = document.querySelectorAll("#parcel-steps span");
   const bottomDock = document.getElementById("bottom-dock");
   let unboxStep = 0;
+
+  function isAugustThirteenth(raw) {
+    const s = String(raw || "")
+      .trim()
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/\s+/g, "");
+    if (!s) return false;
+    if (/^(?:0?813)$/.test(s)) return true;
+    if (/^0?8[-./]13$/.test(s)) return true;
+    if (/^\d{4}[-./]?08[-./]?13$/.test(s)) return true;
+    if (/^(?:\d{4}年)?(?:0?8|零?八)月(?:13|十[三叁])[日号]?$/.test(s)) return true;
+    return false;
+  }
+
+  function revealParcel(popAnimate) {
+    document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
+    midnightLock.style.display = "none";
+    birthdayLock.classList.add("locked");
+    birthdayLock.style.display = "none";
+    parcelScreen.classList.remove("locked");
+    if (popAnimate) {
+      parcelScreen.classList.add("pop-reveal");
+    }
+  }
+
+  function openBirthdayGate() {
+    midnightLock.style.display = "none";
+    try {
+      if (sessionStorage.getItem("winter_bday_ok") === "1") {
+        revealParcel(false);
+        return;
+      }
+    } catch {}
+    birthdayLock.classList.remove("locked");
+    birthdayLock.style.display = "";
+  }
+
+  birthdayForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (isAugustThirteenth(birthdayInput.value)) {
+      birthdayError.textContent = "";
+      try {
+        sessionStorage.setItem("winter_bday_ok", "1");
+      } catch {}
+      WinterStage3D.celebrateShow();
+      SoundBox.sfxGrandOpen();
+      if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
+      birthdayLock.classList.add("unlocking");
+      setTimeout(() => revealParcel(true), 260);
+    } else {
+      birthdayError.textContent = "不对哦，不是这个日子，再想想看";
+      birthdayInput.classList.remove("shake-err");
+      void birthdayInput.offsetWidth;
+      birthdayInput.classList.add("shake-err");
+      if (navigator.vibrate) navigator.vibrate(35);
+    }
+  });
 
   function initMidnightGate() {
     const params = new URLSearchParams(window.location.search);
@@ -3563,9 +3707,7 @@ window.WinterStage3D = (() => {
     }
 
     if (Date.now() >= unlockMs) {
-      document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
-      midnightLock.style.display = "none";
-      parcelScreen.classList.remove("locked");
+      openBirthdayGate();
       return;
     }
 
@@ -3579,16 +3721,13 @@ window.WinterStage3D = (() => {
       lockH.textContent = "00";
       lockM.textContent = "00";
       lockS.textContent = "00";
-      document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
       updateCountdown();
       WinterStage3D.celebrateShow();
       SoundBox.sfxGrandOpen();
       if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
       midnightLock.classList.add("unlocking");
       setTimeout(() => {
-        midnightLock.style.display = "none";
-        parcelScreen.classList.remove("locked");
-        parcelScreen.classList.add("pop-reveal");
+        openBirthdayGate();
       }, 280);
     }
 
