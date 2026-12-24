@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="emerald">
+<html lang="zh-CN" data-theme="luxury">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>给丹丹的冬日奇遇</title>
   <meta name="description" content="一份只寄给丹丹的圣诞冬日小包裹。" />
-  <meta name="theme-color" content="#060e16" />
+  <meta name="theme-color" content="#0b0906" />
   <meta property="og:title" content="给丹丹的冬日奇遇" />
   <meta property="og:description" content="轻点解开丝带，拆一份只属于你的圣诞夜惊喜。" />
   <style>
@@ -60,11 +60,12 @@ html[data-theme="luxury"] {
   --spruce-night: #070606;
   --spruce-deep: #120f0b;
   --pine-shadow: #1b150e;
-  --sky-glow-1: rgba(212, 162, 76, 0.24);
-  --sky-glow-2: rgba(255, 228, 168, 0.12);
+  --sky-glow-1: rgba(226, 176, 84, 0.30);
+  --sky-glow-2: rgba(255, 226, 158, 0.14);
   --brass: #e8be6b;
   --brass-bright: #ffeaad;
   --brass-dim: rgba(232, 190, 107, 0.36);
+  --panel-bg: rgba(22, 17, 11, 0.78);
 }
 
 *, *::before, *::after {
@@ -1665,10 +1666,10 @@ dialog.clean-dialog[open] { display: block; }
         <button class="morph-btn" type="button" data-morph="galaxy">散作星海</button>
         <button class="morph-btn" type="button" data-morph="text">星尘化名</button>
         <div class="theme-swatches" aria-label="切换圣诞主题配色">
-          <button class="theme-dot active" type="button" data-theme="emerald" title="松林鎏金" aria-label="松林鎏金主题"></button>
+          <button class="theme-dot" type="button" data-theme="emerald" title="松林鎏金" aria-label="松林鎏金主题"></button>
           <button class="theme-dot" type="button" data-theme="aurora" title="极光冰晶" aria-label="极光冰晶主题"></button>
           <button class="theme-dot" type="button" data-theme="berry" title="微醺莓果" aria-label="微醺莓果主题"></button>
-          <button class="theme-dot" type="button" data-theme="luxury" title="黑金星夜" aria-label="黑金星夜主题"></button>
+          <button class="theme-dot active" type="button" data-theme="luxury" title="黑金星夜" aria-label="黑金星夜主题"></button>
         </div>
       </div>
     </div>
@@ -2049,7 +2050,7 @@ window.WinterStage3D = (() => {
     unwrapped: false,
     unwrapProgress: 0,
     formation: "tree",      // "tree" | "galaxy" | "text"
-    themeId: "emerald",
+    themeId: "luxury",
     weather: "snow",        // "snow" | "blizzard" | "fireflies"
     dimFactor: 1,
     yaw: 0.25,
