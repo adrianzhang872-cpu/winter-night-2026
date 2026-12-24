@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>给丹丹的冬日奇遇</title>
-  <meta name="description" content="一份只寄给丹丹的圣诞冬日小包裹。" />
+  <title>冬日圣诞夜</title>
+  <meta name="description" content="一份冬日圣诞小网页，零点整自动解封。" />
   <meta name="theme-color" content="#0b0906" />
-  <meta property="og:title" content="给丹丹的冬日奇遇" />
-  <meta property="og:description" content="轻点解开丝带，拆一份只属于你的圣诞夜惊喜。" />
+  <meta property="og:title" content="冬日圣诞夜" />
+  <meta property="og:description" content="零点整自动解封，先别急着关掉页面哦。" />
   <style>
 /* =========================================================================
  *  css/style.css — Midnight Spruce, Aurora, Rose Berry & Black-Gold Themes
@@ -1778,7 +1778,7 @@ dialog.clean-dialog[open] { display: block; }
         <path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"></path>
       </svg>
     </div>
-    <h1 class="lock-heading">丹丹，圣诞包裹还在路上</h1>
+    <h1 class="lock-heading">圣诞包裹还在路上</h1>
     <div id="lock-timer" class="lock-timer" aria-live="polite">
       <div class="lock-unit"><span id="lock-h">00</span><small>时</small></div>
       <span class="lock-sep" aria-hidden="true">:</span>
@@ -3194,7 +3194,6 @@ window.WinterStage3D = (() => {
  * ========================================================================= */
 (() => {
   const CFG = window.GIFT_CONFIG;
-  document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
 
   /* -----------------------------------------------------------------------
    *  Safari fallback for <dialog closedby="any">
@@ -3564,6 +3563,7 @@ window.WinterStage3D = (() => {
     }
 
     if (Date.now() >= unlockMs) {
+      document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
       midnightLock.style.display = "none";
       parcelScreen.classList.remove("locked");
       return;
@@ -3579,6 +3579,7 @@ window.WinterStage3D = (() => {
       lockH.textContent = "00";
       lockM.textContent = "00";
       lockS.textContent = "00";
+      document.title = CFG.pageTitle || "给丹丹的冬日奇遇";
       updateCountdown();
       WinterStage3D.celebrateShow();
       SoundBox.sfxGrandOpen();
