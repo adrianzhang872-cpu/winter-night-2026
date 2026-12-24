@@ -226,6 +226,123 @@ button, input {
   transform: scale(0.93);
 }
 
+/* ---------------- PRE-MIDNIGHT SUSPENSE LOCK SCREEN ---------------- */
+.midnight-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 22px;
+  text-align: center;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+
+.midnight-lock.unlocking {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.lock-emblem {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 190, 107, 0.55);
+  background: radial-gradient(circle, rgba(232, 190, 107, 0.22) 0%, rgba(22, 17, 11, 0.72) 72%);
+  color: var(--brass-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+  box-shadow: 0 0 34px rgba(232, 190, 107, 0.24);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lock-emblem {
+    animation: breatheGlow 3.2s ease-in-out infinite;
+  }
+}
+
+.lock-heading {
+  margin: 0 0 26px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ivory);
+}
+
+.lock-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.lock-unit {
+  min-width: 72px;
+  padding: 12px 10px 10px;
+  border-radius: 14px;
+  background: rgba(24, 18, 11, 0.76);
+  border: 1px solid rgba(232, 190, 107, 0.36);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 234, 173, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lock-unit span {
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 10.5vw, 50px);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--brass-bright);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 20px rgba(232, 190, 107, 0.35);
+}
+
+.lock-unit small {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ivory-muted);
+  letter-spacing: 0.1em;
+}
+
+.lock-sep {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  color: rgba(232, 190, 107, 0.65);
+  margin-top: -16px;
+}
+
+.lock-timer.is-final-ten .lock-unit {
+  border-color: rgba(255, 234, 173, 0.85);
+  box-shadow: 0 0 28px rgba(232, 190, 107, 0.45);
+}
+
+.lock-timer.is-final-ten .lock-unit span {
+  color: #fff5d6;
+  text-shadow: 0 0 28px rgba(255, 224, 140, 0.8);
+}
+
+.lock-sub {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--ivory-soft);
+  letter-spacing: 0.04em;
+}
+
+.lock-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ivory-muted);
+}
+
 /* ---------------- OPENING VELVET PARCEL ---------------- */
 .parcel-screen {
   position: fixed;
@@ -238,6 +355,31 @@ button, input {
   padding: 28px 22px;
   text-align: center;
   transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.parcel-screen.locked {
+  display: none;
+}
+
+.parcel-screen.pop-reveal {
+  animation: fadeSimple 0.4s ease both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .parcel-screen.pop-reveal {
+    animation: parcelPopIn 0.82s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes parcelPopIn {
+  0% { opacity: 0; transform: scale(0.66) translateY(38px); }
+  62% { opacity: 1; transform: scale(1.05) translateY(-6px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes fadeSimple {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .parcel-screen.hidden {
@@ -1629,8 +1771,27 @@ dialog.clean-dialog[open] { display: block; }
     </div>
   </header>
 
+  <!-- Pre-midnight Suspense Lock Screen (auto-unlocks with fireworks & parcel pop at 00:00!) -->
+  <section id="midnight-lock" class="midnight-lock" aria-label="圣诞零点倒计时">
+    <div class="lock-emblem" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"></path>
+      </svg>
+    </div>
+    <h1 class="lock-heading">丹丹，圣诞包裹还在路上</h1>
+    <div id="lock-timer" class="lock-timer" aria-live="polite">
+      <div class="lock-unit"><span id="lock-h">00</span><small>时</small></div>
+      <span class="lock-sep" aria-hidden="true">:</span>
+      <div class="lock-unit"><span id="lock-m">00</span><small>分</small></div>
+      <span class="lock-sep" aria-hidden="true">:</span>
+      <div class="lock-unit"><span id="lock-s">00</span><small>秒</small></div>
+    </div>
+    <p id="lock-sub" class="lock-sub">零点整自动解封，先别急着关掉页面哦</p>
+    <p class="lock-tip">可以点左上角先放首音乐等零点</p>
+  </section>
+
   <!-- Opening Ceremony: Velvet Ribbon Parcel + Live Festive Countdown -->
-  <section id="parcel-screen" class="parcel-screen" aria-label="拆开给丹丹的冬日包裹">
+  <section id="parcel-screen" class="parcel-screen locked" aria-label="拆开给丹丹的冬日包裹">
     <div id="intro-countdown" class="countdown-banner">冬夜计时加载中...</div>
     <button id="parcel-btn" class="parcel-btn" type="button" data-step="0" aria-label="轻点解开圣诞礼盒">
       <span class="parcel-glow" aria-hidden="true"></span>
@@ -3373,14 +3534,90 @@ window.WinterStage3D = (() => {
   });
 
   /* -----------------------------------------------------------------------
-   *  4. Velvet Parcel Unwrapping
+   *  4. Velvet Parcel Unwrapping & Pre-Midnight Suspense Gate
    * --------------------------------------------------------------------- */
+  const midnightLock = document.getElementById("midnight-lock");
+  const lockTimer = document.getElementById("lock-timer");
+  const lockH = document.getElementById("lock-h");
+  const lockM = document.getElementById("lock-m");
+  const lockS = document.getElementById("lock-s");
+  const lockSub = document.getElementById("lock-sub");
   const parcelScreen = document.getElementById("parcel-screen");
   const parcelBtn = document.getElementById("parcel-btn");
   const parcelSub = document.getElementById("parcel-sub");
   const stepDots = document.querySelectorAll("#parcel-steps span");
   const bottomDock = document.getElementById("bottom-dock");
   let unboxStep = 0;
+
+  function initMidnightGate() {
+    const params = new URLSearchParams(window.location.search);
+    const demoSec = Number(params.get("demo"));
+    let unlockMs = new Date(
+      (CFG.countdownTargets && CFG.countdownTargets[0] && CFG.countdownTargets[0].iso) ||
+      "2026-12-25T00:00:00+08:00"
+    ).getTime();
+
+    if (params.get("preview") === "1") {
+      unlockMs = 0;
+    } else if (demoSec > 0) {
+      unlockMs = Date.now() + Math.min(60, demoSec) * 1000;
+    }
+
+    if (Date.now() >= unlockMs) {
+      midnightLock.style.display = "none";
+      parcelScreen.classList.remove("locked");
+      return;
+    }
+
+    let unlocked = false;
+    let gateTimer = null;
+
+    function triggerUnlock() {
+      if (unlocked) return;
+      unlocked = true;
+      clearInterval(gateTimer);
+      lockH.textContent = "00";
+      lockM.textContent = "00";
+      lockS.textContent = "00";
+      updateCountdown();
+      WinterStage3D.celebrateShow();
+      SoundBox.sfxGrandOpen();
+      if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
+      midnightLock.classList.add("unlocking");
+      setTimeout(() => {
+        midnightLock.style.display = "none";
+        parcelScreen.classList.remove("locked");
+        parcelScreen.classList.add("pop-reveal");
+      }, 280);
+    }
+
+    function tickGate() {
+      if (unlocked) return;
+      const diff = unlockMs - Date.now();
+      if (diff <= 0) {
+        triggerUnlock();
+        return;
+      }
+      const totalSec = Math.ceil(diff / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      lockH.textContent = String(h).padStart(2, "0");
+      lockM.textContent = String(m).padStart(2, "0");
+      lockS.textContent = String(s).padStart(2, "0");
+      if (diff <= 10000) {
+        lockTimer.classList.add("is-final-ten");
+        lockSub.textContent = "马上就要到零点啦...";
+      }
+    }
+
+    tickGate();
+    gateTimer = setInterval(tickGate, 250);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) tickGate();
+    });
+  }
+  initMidnightGate();
 
   parcelBtn.addEventListener("click", () => {
     if (unboxStep >= 3) return;
