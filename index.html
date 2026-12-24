@@ -259,33 +259,45 @@ button, input {
   gap: 12px;
 }
 
-.bday-input {
+.bday-select-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
   width: 100%;
-  padding: 13px 16px;
+}
+
+.bday-select {
+  width: 100%;
+  padding: 12px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(232, 190, 107, 0.42);
-  background: rgba(24, 18, 11, 0.78);
+  border: 1px solid rgba(232, 190, 107, 0.45);
+  background: rgba(24, 18, 11, 0.82);
   color: var(--ivory);
   font-size: 16px;
   text-align: center;
-  letter-spacing: 0.06em;
+  text-align-last: center;
   outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.bday-input::placeholder {
-  color: var(--ivory-muted);
-  font-size: 13px;
-  letter-spacing: 0.02em;
+.bday-select option {
+  background: #16110b;
+  color: #fbf5ea;
 }
 
-.bday-input:focus {
+.bday-select:focus {
   border-color: var(--brass-bright);
   box-shadow: 0 0 18px rgba(232, 190, 107, 0.28);
 }
 
-.bday-input.shake-err {
+.bday-select-row.shake-err {
   animation: shakeParcel 0.4s ease both;
+}
+
+.bday-select-row.shake-err .bday-select {
   border-color: rgba(255, 154, 168, 0.85);
 }
 
@@ -1855,19 +1867,17 @@ dialog.clean-dialog[open] { display: block; }
         <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
       </svg>
     </div>
-    <h1 class="lock-heading">输入你的生日解锁</h1>
-    <p class="lock-sub">这是一份专属冬日小包裹，验证生日后才能拆开哦</p>
+    <h1 class="lock-heading">选择你的生日解锁</h1>
+    <p class="lock-sub">这是一份专属冬日小包裹，阳历或阴历生日都可以哦</p>
     <form id="birthday-form" class="bday-form">
-      <input
-        id="birthday-input"
-        class="bday-input"
-        type="text"
-        autocomplete="off"
-        inputmode="text"
-        maxlength="20"
-        placeholder="请输入生日（如 0101 或 1月1日）"
-        aria-label="输入你的生日"
-      />
+      <div id="bday-select-row" class="bday-select-row">
+        <select id="bday-month" class="bday-select" aria-label="选择出生月份">
+          <option value="">月份</option>
+        </select>
+        <select id="bday-day" class="bday-select" aria-label="选择出生日期">
+          <option value="">日期</option>
+        </select>
+      </div>
       <button type="submit" class="warm-action-btn bday-submit-btn">解锁包裹</button>
     </form>
     <p id="birthday-error" class="bday-error" aria-live="polite"></p>
@@ -3621,7 +3631,9 @@ window.WinterStage3D = (() => {
   const midnightLock = document.getElementById("midnight-lock");
   const birthdayLock = document.getElementById("birthday-lock");
   const birthdayForm = document.getElementById("birthday-form");
-  const birthdayInput = document.getElementById("birthday-input");
+  const bdaySelectRow = document.getElementById("bday-select-row");
+  const bdayMonth = document.getElementById("bday-month");
+  const bdayDay = document.getElementById("bday-day");
   const birthdayError = document.getElementById("birthday-error");
   const lockTimer = document.getElementById("lock-timer");
   const lockH = document.getElementById("lock-h");
@@ -3635,17 +3647,23 @@ window.WinterStage3D = (() => {
   const bottomDock = document.getElementById("bottom-dock");
   let unboxStep = 0;
 
-  function isAugustThirteenth(raw) {
-    const s = String(raw || "")
-      .trim()
-      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
-      .replace(/\s+/g, "");
-    if (!s) return false;
-    if (/^(?:0?813)$/.test(s)) return true;
-    if (/^0?8[-./]13$/.test(s)) return true;
-    if (/^\d{4}[-./]?08[-./]?13$/.test(s)) return true;
-    if (/^(?:\d{4}年)?(?:0?8|零?八)月(?:13|十[三叁])[日号]?$/.test(s)) return true;
-    return false;
+  for (let m = 1; m <= 12; m++) {
+    const opt = document.createElement("option");
+    opt.value = String(m);
+    opt.textContent = `${m}月`;
+    bdayMonth.appendChild(opt);
+  }
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement("option");
+    opt.value = String(d);
+    opt.textContent = `${d}日`;
+    bdayDay.appendChild(opt);
+  }
+
+  function isValidBirthday(month, day) {
+    const m = Number(month);
+    const d = Number(day);
+    return (m === 8 && d === 13) || (m === 10 && d === 4);
   }
 
   function revealParcel(popAnimate) {
@@ -3673,7 +3691,14 @@ window.WinterStage3D = (() => {
 
   birthdayForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (isAugustThirteenth(birthdayInput.value)) {
+    if (!bdayMonth.value || !bdayDay.value) {
+      birthdayError.textContent = "请先选好月份和日期哦";
+      bdaySelectRow.classList.remove("shake-err");
+      void bdaySelectRow.offsetWidth;
+      bdaySelectRow.classList.add("shake-err");
+      return;
+    }
+    if (isValidBirthday(bdayMonth.value, bdayDay.value)) {
       birthdayError.textContent = "";
       try {
         sessionStorage.setItem("winter_bday_ok", "1");
@@ -3684,10 +3709,10 @@ window.WinterStage3D = (() => {
       birthdayLock.classList.add("unlocking");
       setTimeout(() => revealParcel(true), 260);
     } else {
-      birthdayError.textContent = "不对哦，不是这个日子，再想想看";
-      birthdayInput.classList.remove("shake-err");
-      void birthdayInput.offsetWidth;
-      birthdayInput.classList.add("shake-err");
+      birthdayError.textContent = "不对哦，阳历或阴历生日都可以，再选一次试试";
+      bdaySelectRow.classList.remove("shake-err");
+      void bdaySelectRow.offsetWidth;
+      bdaySelectRow.classList.add("shake-err");
       if (navigator.vibrate) navigator.vibrate(35);
     }
   });
